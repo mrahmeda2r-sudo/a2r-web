@@ -189,3 +189,71 @@
   return v;
  };
 })();
+
+
+/* One-screen fit (v26): measure what the rest of the screen needs and give the photo the rest.
+   Long slips open full width (bottom of the slip, where the totals are) so the numbers stay readable.
+   Also brings the batch photo back if the camera app blanks the canvas while it is open. */
+(() => {
+ const B=document.body,$id=id=>document.getElementById(id);
+ const reviewOn=()=>B.classList.contains('easy-batch')&&B.classList.contains('easy-review');
+ const V=()=>window.A2RReviewViewer;
+ let fitTimer=0,viewTimer=0,wasReview=false,userPicked=false;
+ function relocate(){
+  const h=document.querySelector('.rv-head');if(!h)return;
+  const z=document.querySelector('.rv-zoom'),f=$id('rvFold'),bar=document.querySelector('.rv-bar');
+  if(z&&z.parentNode!==h)h.insertBefore(z,f&&f.parentNode===h?f:null);
+  if(bar&&bar.parentNode!==h){const t=h.querySelector('h2');h.insertBefore(bar,t&&t.nextSibling||h.firstChild);
+   const b=$id('rvPaperBtn');if(b){b.textContent='✥ حرّك الورقة';b.title='تحريك الورقة وحجمها';b.setAttribute('aria-label','تحريك الورقة وحجمها');}}
+ }
+ function placeBar(){const bar=document.querySelector('.rv-bar'),st=$id('rvStage');
+  if(bar&&st)bar.style.top=(st.offsetTop+5)+'px';}
+ function fit(){
+  if(!reviewOn()){B.style.removeProperty('--q-stage');return;}
+  const stage=$id('rvStage'),main=document.querySelector('main');
+  if(!stage||!main)return;
+  relocate();
+  B.style.setProperty('--q-stage','120px');
+  const bottom=main.getBoundingClientRect().bottom+scrollY;
+  const vh=(window.visualViewport&&visualViewport.height)||innerHeight;
+  B.style.setProperty('--q-stage',Math.max(112,Math.min(360,Math.round(120-(bottom-vh))))+'px');
+  placeBar();
+ }
+ const queueFit=()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fit,70);};
+ function autoView(){
+  if(!reviewOn()||userPicked)return;
+  const cv=$id('tagCanvas'),v=V();
+  if(!cv||cv.width<2||!v)return;
+  if(cv.height/cv.width>1.5)v.wide();else v.fit();
+ }
+ function queueView(){
+  userPicked=false;clearTimeout(viewTimer);
+  let n=0;const tick=()=>{if(!reviewOn()||userPicked)return;autoView();if(++n<5)viewTimer=setTimeout(tick,300);};
+  viewTimer=setTimeout(tick,250);
+ }
+ addEventListener('resize',queueFit);
+ window.visualViewport?.addEventListener('resize',queueFit);
+ new MutationObserver(()=>{const on=reviewOn();queueFit();if(on&&!wasReview)queueView();wasReview=on;}).observe(B,{attributes:true,attributeFilter:['class']});
+ for(const id of ['workspaceNumbers','ocrWarnings','ocrDetails','workspacePhotos','systemPhotoPreview','systemPhotoEmpty','workspaceExportStatus','easyPaperMerge','systemPhotoPanel']){
+  const el=$id(id);if(el)new MutationObserver(queueFit).observe(el,{attributes:true,attributeFilter:['hidden','open'],childList:true,characterData:true,subtree:true});
+ }
+ for(const b of document.querySelectorAll('.rv-zoom button'))b.addEventListener('pointerdown',()=>{userPicked=true;},{passive:true});
+ $id('rvStage')?.addEventListener('pointerdown',()=>{userPicked=true;},{passive:true});
+ function blank(cv){try{const w=cv.width,h=cv.height;if(w<2||h<2)return true;const c=cv.getContext('2d'),pts=[[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8],[.5,.08],[.08,.5]];return pts.every(([u,v])=>c.getImageData(Math.min(w-1,Math.round(u*(w-1))),Math.min(h-1,Math.round(v*(h-1))),1,1).data[3]===0);}catch{return false;}}
+ function redraw(){
+  if(!reviewOn())return;
+  const cv=$id('tagCanvas');if(!cv||!blank(cv))return;
+  try{if(!image)return;}catch{return;}
+  const rc=$id('resultCanvas');
+  if(rc&&!blank(rc)){try{drawTag();}catch{}return;}
+  try{Promise.resolve(preview()).then(()=>{try{drawTag();}catch{}}).catch(()=>{});}catch{}
+ }
+ const afterCamera=()=>{setTimeout(redraw,350);setTimeout(redraw,1200);setTimeout(redraw,2500);setTimeout(queueFit,200);};
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')afterCamera();});
+ addEventListener('pageshow',afterCamera);
+ addEventListener('focus',afterCamera);
+ addEventListener('load',()=>{setTimeout(queueFit,300);setTimeout(queueFit,900);});
+ wasReview=reviewOn();
+ if(wasReview)queueView();
+ setTimeout(queueFit,600);
+})();

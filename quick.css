@@ -15,41 +15,72 @@
 .q-acts button{min-height:44px;padding:0 20px;border-radius:22px;border:0;font-size:15px;font-family:inherit}
 .q-go{background:#ddbe76;color:#201a0e;font-weight:700}.q-back{background:none;color:#ddbe76}
 
-/* One-screen batch review (v25): photo, numbers, system photo and send fit one screen */
-body.easy-batch.easy-review .rv{margin-bottom:4px;padding-bottom:2px}
-body.easy-batch.easy-review .rv-head{margin-bottom:4px}
-body.easy-batch.easy-review .rv-head h2{font-size:14px}
-body.easy-batch.easy-review .rv-info{font-size:10px}
-body.easy-batch.easy-review .rv-stage{height:23svh!important;min-height:140px}
-body.easy-batch.easy-review.q-warn-on .rv-stage{height:16svh!important;min-height:100px}
-body.easy-batch.easy-review .rv-bar .secondary{min-height:36px!important;font-size:12px}
-body.easy-batch.easy-review #workspaceIdentitySummary{font-size:13px}
+/* One-screen batch review (v26): photo, numbers, system photo and send fit one screen, like the app.
+   Layout and visibility only - the image/export path is untouched. */
+body.easy-batch.easy-review .workspace-tabs{padding:3px;margin:0 0 6px}
+body.easy-batch.easy-review .workspace-tab{min-height:38px;font-size:12px}
+body.easy-batch.easy-review #stepBack{padding:1px 0 3px}
+body.easy-batch.easy-review #stepBack .secondary{min-height:36px!important;font-size:14px}
+body.easy-batch.easy-review #workspaceIdentity{padding:0 0 2px;margin:0 0 2px}
+body.easy-batch.easy-review #workspaceIdentitySummary{font-size:11.5px;line-height:1.35}
 body.easy-batch.easy-review #workspaceIdentityHint{display:none}
-body.easy-batch.easy-review #workspaceNumbers .section-head{margin:0!important}body.easy-batch.easy-review #workspaceNumbers .section-head h2{display:none}
-body.easy-batch.easy-review .batch-fields{gap:6px}
-body.easy-batch.easy-review .batch-fields>label{font-size:11px}
+body.easy-batch.easy-review #workspaceIdentityEdit{min-height:24px;padding:1px 5px;font-size:10px}
+body.easy-batch.easy-review #workspaceCard{padding-bottom:2px}
+body.easy-batch.easy-review main{padding-bottom:2px}
+body.easy-batch.easy-review main>.retention-note{display:none}
+/* the photo: head row with the controls, then the photo takes whatever height is left
+   (--q-stage is measured in quick.js, so it fills the screen on any phone) */
+body.easy-batch.easy-review .rv{margin-bottom:2px;padding:0 2px 2px}
+body.easy-batch.easy-review .rv-head{min-height:30px;margin-bottom:2px;gap:4px}
+body.easy-batch.easy-review .rv-head h2{font-size:12px}
+body.easy-batch.easy-review .rv-info{display:none}
+body.easy-batch.easy-review .rv-fold{min-height:24px;font-size:10px;padding:0 4px}
+body.easy-batch.easy-review .rv-stage{height:var(--q-stage,180px)!important;min-height:0!important}
+body.easy-batch.easy-review .rv-zoom{position:static;display:flex;gap:4px;margin:0 0 0 auto;left:auto;bottom:auto;z-index:1}
+body.easy-batch.easy-review .rv-zoom button{width:26px;height:26px;border-radius:8px;font-size:14px;border-color:#5c4d28}
+body.easy-batch.easy-review .rv-bar{position:static;margin:0;top:auto;inset-inline-start:auto;z-index:1}
+body.easy-batch.easy-review .rv-bar .secondary{width:auto;min-height:26px!important;font-size:9.5px;padding:1px 6px;border-radius:8px;background:none;color:#e3b94a;border-color:#5c4d28;white-space:nowrap}
+body.easy-batch.easy-review .rv-paper{grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
+body.easy-batch.easy-review .rv-paper button{min-height:26px!important;font-size:10px;padding:1px 2px}
+body.easy-batch.easy-review .rv-badge{font-size:10px;padding:3px 6px}
+/* numbers: the two required fields big, the optional ones folded behind one line */
+body.easy-batch.easy-review #workspaceNumbers{margin:0}
+body.easy-batch.easy-review #workspaceNumbers .section-head{margin:0!important;min-height:0}
+body.easy-batch.easy-review #workspaceNumbers .section-head h2{display:none}
+body.easy-batch.easy-review #workspaceNumbers .ocr-row{margin:0;gap:4px}
+body.easy-batch.easy-review #workspaceNumbers .ocr-row p{font-size:10px;flex:1 1 auto}
+body.easy-batch.easy-review #workspaceNumbers #ocrRetry{min-height:24px;font-size:10.5px;padding:1px 4px}
+body.easy-batch.easy-review #ocrDetails{margin:0}
+body.easy-batch.easy-review #ocrDetails>summary{min-height:24px;padding:0;font-size:11px;display:flex;align-items:center}
+body.easy-batch.easy-review .batch-fields{grid-template-columns:1fr 1fr;gap:5px}
+body.easy-batch.easy-review .batch-fields>label{font-size:10.5px;line-height:1.3}
+body.easy-batch.easy-review .workspace-numbers .batch-fields input{height:40px!important;min-height:40px!important;font-size:18px!important;padding:4px 8px}
+body.easy-batch.easy-review .easy-ocr-note{font-size:9.5px;line-height:1.35;margin-top:1px}
+body.easy-batch.easy-review #ocrWarnings{margin:3px 0;padding:5px 8px!important;font-size:10.5px;line-height:1.45}
 .q-extra{margin:2px 0;border:0}
-.q-extra>summary{list-style:none;cursor:pointer;font-size:12px;color:#d4c29d;min-height:32px;display:flex;align-items:center;gap:6px}
+.q-extra>summary{list-style:none;cursor:pointer;font-size:10.5px;color:#d4c29d;min-height:22px;display:flex;align-items:center;gap:6px}
 .q-extra>summary::-webkit-details-marker{display:none}
-.q-extra>summary::after{content:"‹";margin-inline-start:auto;font-size:14px}
+.q-extra>summary::after{content:"‹";margin-inline-start:auto;font-size:13px}
 .q-extra[open]>summary::after{content:"▴"}
-.q-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:4px}
-.q-extra-grid .hint{grid-column:1/-1;font-size:10px;margin:2px 0}
-body.easy-batch.easy-review #workspacePhotos{margin-top:6px}
-body.easy-batch.easy-review .workspace-photo{padding:8px}
-body.easy-batch.easy-review .workspace-photo .section-head{display:flex;align-items:center;gap:6px;margin-bottom:5px}
-body.easy-batch.easy-review .workspace-photo-empty,body.easy-batch.easy-review .workspace-photo .system-photo-empty,body.easy-batch.easy-review .workspace-photo .system-photo-preview{height:48px;min-height:48px}
+.q-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-bottom:2px}
+.q-extra-grid .hint{grid-column:1/-1;font-size:9.5px;margin:1px 0;line-height:1.4}
+/* system photo: one row - the preview beside تصوير / الصور */
+body.easy-batch.easy-review #workspacePhotos{margin-top:4px;display:block}
+body.easy-batch.easy-review #workspacePhotos>section{margin:0}
+body.easy-batch.easy-review #systemPhotoPanel{display:grid;grid-template-columns:58px 1fr 1fr;gap:4px;align-items:center;padding:4px 6px;border-radius:12px}
+body.easy-batch.easy-review #systemPhotoPanel .section-head{grid-column:1/-1;margin:0;min-height:13px;display:flex;gap:6px;align-items:center}
+body.easy-batch.easy-review #systemPhotoPanel .section-head h2{font-size:10.5px;line-height:1.3}
+body.easy-batch.easy-review #systemPhotoPanel .system-badge{font-size:9px;line-height:1.3;max-width:100%}
+body.easy-batch.easy-review #systemPhotoPanel .system-photo-empty,
+body.easy-batch.easy-review #systemPhotoPanel .system-photo-preview{grid-column:1;height:38px;min-height:38px;font-size:9px;padding:2px}
+body.easy-batch.easy-review #systemPhotoPanel .capture-actions{display:contents}
+body.easy-batch.easy-review #systemPhotoPanel .capture-actions button{min-height:38px!important;font-size:10.5px;padding:2px}
+body.easy-batch.easy-review #systemPhotoPanel .system-photo-tools{grid-column:1/-1}
 body.easy-batch.easy-review .workspace-system-note{display:none}
-body.easy-batch.easy-review #easyPaperMerge .card{margin:6px 0 0;padding:6px 10px}
-body.easy-batch.easy-review #easyPaperMerge .tag-options{display:flex;align-items:center;min-height:36px;margin:0}
-body.easy-batch.easy-review #workspaceExportStatus{font-size:11px;margin:4px 0 2px;min-height:0}
-/* v25b: float paper-move over the photo, tighter system-photo row */
-body.easy-batch.easy-review .rv{position:relative}
-body.easy-batch.easy-review .rv-bar{position:absolute;inset-inline-start:6px;bottom:6px;margin:0;z-index:3}
-body.easy-batch.easy-review .rv-bar .secondary{width:auto;min-height:34px!important;font-size:11px;padding:4px 10px;background:rgba(21,18,11,.88)}
-body.easy-batch.easy-review .rv-stage{height:21svh!important;min-height:130px}
-body.easy-batch.easy-review.q-warn-on .rv-stage{height:15svh!important;min-height:96px}
-body.easy-batch.easy-review .workspace-photo .capture-actions button{min-height:40px;font-size:11px}
-body.easy-batch.easy-review #workspacePhotos{margin-top:4px}
-body.easy-batch.easy-review .workspace-photo{padding:6px 8px}
-body.easy-batch.easy-review .workspace-photo .section-head{margin-bottom:4px}
+/* send row */
+body.easy-batch.easy-review #workspaceExportStatus{font-size:10px;margin:2px 0 0;min-height:0;line-height:1.4}
+body.easy-batch.easy-review #shareBtn{min-height:48px!important;font-size:16px!important}
+body.easy-batch.easy-review .workspace-share-note{display:none}
+body.easy-batch.easy-review #workspaceDetails>summary{min-height:26px;font-size:10.5px}
+body.easy-batch.easy-review #easyPaperMerge .card{margin:4px 0 0;padding:4px 8px}
+body.easy-batch.easy-review #easyPaperMerge .tag-options{display:flex;align-items:center;min-height:32px;margin:0}

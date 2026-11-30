@@ -213,18 +213,27 @@
   const stage=$id('rvStage'),main=document.querySelector('main');
   if(!stage||!main)return;
   relocate();
-  B.style.setProperty('--q-stage','120px');
-  const bottom=main.getBoundingClientRect().bottom+scrollY;
   const vh=(window.visualViewport&&visualViewport.height)||innerHeight;
-  B.style.setProperty('--q-stage',Math.max(112,Math.min(360,Math.round(120-(bottom-vh))))+'px');
+  let px=120;
+  B.style.setProperty('--q-stage',px+'px');
+  /* converge: give the photo exactly the room the rest of the screen leaves, so no space is wasted */
+  for(let i=0;i<4;i++){
+   const bottom=main.getBoundingClientRect().bottom+scrollY;
+   const next=Math.max(112,Math.min(360,Math.round(px-(bottom-vh))));
+   if(next===px)break;
+   px=next;
+   B.style.setProperty('--q-stage',px+'px');
+  }
   placeBar();
  }
  const queueFit=()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fit,70);};
+ /* the photo always opens whole, like the app's own view: the data paper sits at the bottom of the slip,
+    so any zoomed-in default hides the receipt behind it. Full width stays on the ↔ button. */
  function autoView(){
   if(!reviewOn()||userPicked)return;
   const cv=$id('tagCanvas'),v=V();
   if(!cv||cv.width<2||!v)return;
-  if(cv.height/cv.width>1.5)v.wide();else v.fit();
+  v.fit();
  }
  function queueView(){
   userPicked=false;clearTimeout(viewTimer);
@@ -246,6 +255,10 @@
   try{if(!image)return;}catch{return;}
   const rc=$id('resultCanvas');
   if(rc&&!blank(rc)){try{drawTag();}catch{}return;}
+  /* only re-render when both numbers are filled: the preview wrapper runs the reading when one is empty,
+     and a reading on a half-restored photo would overwrite the numbers */
+  const c=$id('batchCount'),t=$id('batchTotal');
+  if(!c||!t||!c.value.trim()||!t.value.trim())return;
   try{Promise.resolve(preview()).then(()=>{try{drawTag();}catch{}}).catch(()=>{});}catch{}
  }
  const afterCamera=()=>{setTimeout(redraw,350);setTimeout(redraw,1200);setTimeout(redraw,2500);setTimeout(queueFit,200);};
@@ -256,4 +269,76 @@
  wasReview=reviewOn();
  if(wasReview)queueView();
  setTimeout(queueFit,600);
+})();
+
+
+/* Offline readiness (v28): a visible chip in the top bar that says whether the app really works
+   without a network - i.e. the service worker is active AND its cache holds every file the app needs.
+   The app's own #network chip is moved inside the ⋯ menu by the shell, so this one stays on screen. */
+(() => {
+ const PREFIX='a2r-web-stage-b-';
+ const NEED=['./index.html','./style.css','./quick.css','./quick.js','./app.js','./flow.js','./fresh.js','./workspace.js','./system-photo.js','./review-viewer.js','./app-shell.js','./vendor/pdf-lib.min.js','./assets/arabic.ttf','./assets/logo.png','./manifest.webmanifest'];
+ const LABEL={ready:'جاهز للأوفلاين',readyOff:'أوفلاين · شغال',preparing:'بيجهّز الأوفلاين…',none:'الأوفلاين مش جاهز',unsupported:'الأوفلاين مش متاح',failed:'الأوفلاين مش جاهز'};
+ let chip=null,tries=0,timer=0,poll=0,last='';
+ function mount(){
+  if(chip&&chip.isConnected)return chip;
+  const top=document.querySelector('.top');if(!top)return null;
+  chip=document.createElement('button');
+  chip.type='button';chip.id='offlineChip';chip.className='offline-chip is-wait';
+  chip.textContent='بنشوف الأوفلاين…';
+  chip.title='حالة العمل من غير إنترنت';
+  chip.setAttribute('aria-live','polite');
+  chip.onclick=()=>{tries=0;check(true);};
+  const end=top.querySelector('.as-end');
+  if(end)end.insertBefore(chip,end.firstChild);else top.append(chip);
+  return chip;
+ }
+ async function probe(){
+  try{
+   if(!('serviceWorker' in navigator)||!window.isSecureContext)return 'unsupported';
+   const reg=await navigator.serviceWorker.getRegistration();
+   const keys=await caches.keys();
+   const mine=keys.filter(k=>k.startsWith(PREFIX));
+   if(!mine.length)return reg?'preparing':'none';
+   for(const name of mine){
+    let c;try{c=await caches.open(name);}catch{continue;}
+    let ok=true;
+    for(const f of NEED){let hit=null;try{hit=await c.match(new URL(f,location.href).href,{ignoreSearch:true});}catch{hit=null;}if(!hit){ok=false;break;}}
+    if(ok)return navigator.serviceWorker.controller||reg.active?'ready':'preparing';
+   }
+   return reg&&(reg.installing||reg.waiting)?'preparing':'failed';
+  }catch{return 'failed';}
+ }
+ function paint(state){
+  last=state;
+  const el=mount();if(!el)return;
+  const off=!navigator.onLine;
+  el.textContent=state==='ready'&&off?LABEL.readyOff:LABEL[state];
+  el.classList.toggle('is-ready',state==='ready');
+  el.classList.toggle('is-off',state==='ready'&&off);
+  el.classList.toggle('is-bad',state==='none'||state==='unsupported'||state==='failed');
+  el.classList.toggle('is-wait',state==='preparing');
+  el.title=state==='ready'?(off?'الأوفلاين جاهز. التطبيق شغال من غير نت.':'الأوفلاين جاهز. لو النت قطع، التطبيق هيكمل شغل.'):state==='preparing'?'بنجهز ملفات الأوفلاين. خلي الصفحة مفتوحة بالنت شوية.':'الأوفلاين مش جاهز. افتح الصفحة بالنت واستنى لحد ما تبقى جاهز للأوفلاين.';
+ }
+ async function check(force){
+  clearTimeout(timer);
+  const state=await probe();
+  paint(state);
+  /* while not ready: quick retries first (the install is usually still running), then a slow poll */
+  if(state!=='ready'){
+   if(tries<6){tries++;timer=setTimeout(()=>check(),[1200,2500,5000,9000,15000,20000][tries-1]||20000);}
+   if(!poll)poll=setInterval(async()=>{const s=await probe();paint(s);if(s==='ready'){clearInterval(poll);poll=0;}},20000);
+  }else if(poll){clearInterval(poll);poll=0;}
+ }
+ const boot=()=>{if(!mount())return setTimeout(boot,300);check();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ addEventListener('online',()=>{tries=0;check();});
+ addEventListener('offline',()=>check());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tries=0;check();}});
+ if('serviceWorker' in navigator){try{
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{tries=0;check();});
+  navigator.serviceWorker.ready.then(()=>{tries=0;check();}).catch(()=>{});
+  navigator.serviceWorker.getRegistration().then(r=>{const w=r&&(r.installing||r.waiting);if(w)w.addEventListener('statechange',()=>{tries=0;check();});}).catch(()=>{});
+ }catch{}}
+ window.A2ROffline={refresh:()=>check(true),state:()=>last};
 })();

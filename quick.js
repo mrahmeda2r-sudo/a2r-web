@@ -160,3 +160,32 @@
   };
  }
 })();
+
+/* One-screen review (v25): everything the employee needs - photo, numbers, system photo, send -
+   fits on one screen like the app, no scrolling. Layout/visibility only; export path untouched. */
+(() => {
+ const B=document.body;
+ const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+ /* Fold the optional fields (القروش، المجمعة، إجمالي السيستم) behind one line */
+ const grid=document.querySelector('.batch-fields');
+ if(grid){
+  const det=mk('details','q-extra'),sum=mk('summary','','خانات تانية (القروش، المجمعة، إجمالي السيستم)'),box=mk('div','q-extra-grid');
+  det.append(sum,box);
+  const ids=['batchPiasters','batchCollected','systemTotal'];
+  for(const id of ids){const l=$(id)&&$(id).closest('label');if(l)box.append(l);}
+  const hint=grid.parentNode&&grid.parentNode.querySelector('.hint');if(hint)box.append(hint);
+  grid.after(det);
+  const sync=()=>{if(ids.some(id=>{const v=($(id)&&$(id).value||'').trim();return v&&v!=='0';}))det.open=true;};
+  const err=$('systemTotalError');
+  if(err)new MutationObserver(()=>{if(!err.hidden&&err.textContent.trim())det.open=true;}).observe(err,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
+  const baseGo=go;go=function(...a){const v=baseGo.apply(this,a);sync();return v;};
+  stageBReady.then(()=>setTimeout(sync,400));
+ }
+ /* When warnings show, the photo preview shrinks so the send button stays on screen (like the app) */
+ const baseSet=setWarnings;
+ setWarnings=function(...a){
+  const v=baseSet.apply(this,a);
+  const w=$('ocrWarnings');B.classList.toggle('q-warn-on',!!w&&!w.hidden&&w.textContent.trim().length>0);
+  return v;
+ };
+})();

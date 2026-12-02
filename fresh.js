@@ -650,6 +650,7 @@
   try {
    if (!db) db = await openDb();
   } catch {}
+  if (db) await scrubStale();
   if (db) await parkSavedDraft();
   return baseInit.apply(this, a);
  };

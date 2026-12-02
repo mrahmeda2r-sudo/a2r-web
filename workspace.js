@@ -49,7 +49,7 @@
    p=await composePreview(c,{receipt:false});
    const blob=await blobOf(p);
    if(token!==generation||key!==imageKey()||!active()){metrics.discarded++;return;}
-   const name=$('unitNumber').value?safeName($('unitNumber').value)+'.jpg':'A2R_batch_'+stamp()+'.jpg';
+   const name='A2R_batch_'+stamp()+'.jpg';
    const file=new File([blob],name,{type:'image/jpeg'});
    exportKey=key;metrics.exports++;showPrepared(file,'صورة الباتش جاهزة',c.width+' × '+c.height+' px للصورة');
    $('finalImage').src=exportUrl;$('finalImage').hidden=false;$('finalCanvas').hidden=true;

@@ -62,10 +62,10 @@
   document.body.classList.add('simple-workspace');document.body.dataset.workspaceScreen=screen;
   $('batchMode').classList.toggle('active',mode==='batch');$('receiptMode').classList.toggle('active',mode==='receipt');
   for(const id of ['batchMode','receiptMode','workspaceArchive'])$(id).disabled=busy||s.busy;
-  $('workspaceTabs').hidden=screen==='editScreen'||screen==='tagScreen'||screen==='startScreen';
+  $('workspaceTabs').hidden=['editScreen','tagScreen','startScreen','reviewScreen','queueResultScreen'].includes(screen);window.A2RTidy?.();
   if(mode==='batch'){$('toTag').textContent='تمام، كمّل ←';$('toReview').textContent='تمام، رجوع للمراجعة';}
   if(!on){if(screen==='queueScreen')$('backBtn').hidden=true;return;}
-  $('screenTitle').textContent='الباتش';$('steps').hidden=true;$('draftActions').hidden=false;$('backBtn').hidden=true;
+  $('screenTitle').textContent='الباتش';$('steps').hidden=true;$('draftActions').hidden=false;$('backBtn').hidden=true;window.A2RTidy?.();
   const id=identity();$('workspaceIdentitySummary').textContent=id.employee&&id.unit?id.employee+' · '+id.unit:'أضف اسم الموظف والوحدة';
   $('workspaceIdentityHint').textContent=(photo?'مسودة · ':'')+(id.tagDate||'اختار التاريخ');
   $('workspaceBatchBadge').textContent=photo?'الصورة مضافة':'لسه مش مضافة';

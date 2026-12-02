@@ -104,3 +104,6 @@ body.easy-batch.easy-review #workspaceExportStatus.danger{font-size:10px;line-he
 .offline-chip.is-off{color:#e3b94a;border-color:#6b5622;background:#241d0d}
 .offline-chip.is-bad{color:#e5aaa0;border-color:#7a3b31;background:#2a1714}
 @media(max-width:380px){.offline-chip{font-size:8.5px;padding:3px 6px;max-width:88px;gap:3px}}
+
+/* v29: error/info toast sits above the bottom buttons, near the crop work area, not at the top of the screen */
+body.easy-batch .toast{top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important}

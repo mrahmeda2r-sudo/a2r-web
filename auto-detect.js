@@ -24,13 +24,34 @@ function detect(rgba,w,h){
   while(top){const i=st[--top];cnt++;pix.push(i);const x=i%w,y=(i/w)|0;const nb=[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1];for(const j of nb)if(j>=0&&m[j]&&lab[j]<0){lab[j]=s;st[top++]=j;}}
   if(cnt>bestC){bestC=cnt;bestPix=pix;}}
  if(!bestPix||bestC<n*0.08)return null;
- // quad: try rotations, take extreme points in 4 diagonal directions, keep max-area quad
- let bq=null,ba=0;
- for(let deg=0;deg<90;deg+=3){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const ext=[[1e9,0],[-1e9,0],[-1e9,0],[1e9,0]];
-  for(const i of bestPix){const x=i%w,y=(i/w)|0,u=x*c+y*s,v=-x*s+y*c,d1=u+v,d2=u-v;
-   if(d1<ext[0][0])ext[0]=[d1,i];if(d2>ext[1][0])ext[1]=[d2,i];if(d1>ext[2][0])ext[2]=[d1,i];if(d2<ext[3][0])ext[3]=[d2,i];}
-  const q=ext.map(e=>({x:(e[1]%w+.5)/w,y:(((e[1]/w)|0)+.5)/h}));let A=0;for(let k=0;k<4;k++){const a1=q[k],b1=q[(k+1)%4];A+=a1.x*b1.y-b1.x*a1.y;}A=Math.abs(A)/2;if(A>ba){ba=A;bq=q;}}
- const fill=(bestC/n)/ba;
+ // quad: convex hull of the component boundary, reduced to 4 corners by repeatedly dropping the edge that adds the least area (extend neighbours). Handles long thin strips and torn ends.
+ // open the component with a square kernel to cut thin spurs (shadow lines, glare streaks) that would drag a corner away
+ let pix=bestPix;{const R=Math.max(2,Math.round(Math.min(w,h)*0.014)),cm=new Uint8Array(n);for(const i of bestPix)cm[i]=1;
+  const pass=(src,dil)=>{const t=new Uint8Array(n),o=new Uint8Array(n);
+   for(let y=0;y<h;y++){const r=y*w;for(let x=0;x<w;x++){let v=dil?0:1;for(let k=-R;k<=R;k++){const xx=x+k;const s=(xx<0||xx>=w)?0:src[r+xx];if(dil){if(s){v=1;break;}}else if(!s){v=0;break;}}t[r+x]=v;}}
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=dil?0:1;for(let k=-R;k<=R;k++){const yy=y+k;const s=(yy<0||yy>=h)?0:t[yy*w+x];if(dil){if(s){v=1;break;}}else if(!s){v=0;break;}}o[y*w+x]=v;}return o;};
+  const op=pass(pass(cm,false),true),keep=[];for(let i=0;i<n;i++)if(op[i]&&cm[i])keep.push(i);
+  if(keep.length>bestC*0.7){pix=keep;for(let i=0;i<n;i++)m[i]=op[i]&&cm[i]?1:0;}}
+ const edge=[];for(const i of pix){const x=i%w,y=(i/w)|0;if(x===0||y===0||x===w-1||y===h-1||!m[i-1]||!m[i+1]||!m[i-w]||!m[i+w])edge.push([x,y]);}
+ edge.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+ const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const lo=[];for(const p of edge){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+ const up=[];for(let k=edge.length-1;k>=0;k--){const p=edge[k];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+ let hull=lo.slice(0,-1).concat(up.slice(0,-1));if(hull.length<4)return null;
+ // drop near-collinear points first to keep the reduction cheap
+ const tri=(a,b,c)=>Math.abs(cr(a,b,c))/2;
+ while(hull.length>4){let bi=-1,bv=Infinity,bx=null;const N=hull.length;
+  for(let i=0;i<N;i++){const p0=hull[(i-1+N)%N],p1=hull[i],p2=hull[(i+1)%N],p3=hull[(i+2)%N];
+   const d1x=p1[0]-p0[0],d1y=p1[1]-p0[1],d2x=p2[0]-p3[0],d2y=p2[1]-p3[1],den=d1x*d2y-d1y*d2x;
+   let X;if(Math.abs(den)<1e-9){X=null;}else{const t=((p3[0]-p0[0])*d2y-(p3[1]-p0[1])*d2x)/den;X=[p0[0]+d1x*t,p0[1]+d1y*t];
+    const cx=cr(p1,p2,X);if(cx>=0&&true){/* X must lie outside edge p1-p2 */}}
+   let add;if(!X)add=Infinity;else{const sgn=cr(p0,p1,p2);const c2=cr(p1,p2,X);add=(sgn!==0&&Math.sign(c2)!==Math.sign(sgn))?tri(p1,X,p2):Infinity;
+    if(Math.hypot(X[0]-p1[0],X[1]-p1[1])>w+h||Math.hypot(X[0]-p2[0],X[1]-p2[1])>w+h)add=Infinity;}
+   if(add<bv){bv=add;bi=i;bx=X;}}
+  if(bi<0){let k=0,ka=Infinity;for(let i=0;i<N;i++){const a=tri(hull[(i-1+N)%N],hull[i],hull[(i+1)%N]);if(a<ka){ka=a;k=i;}}hull.splice(k,1);continue;}
+  const i2=(bi+1)%N;hull[bi]=bx;hull.splice(i2,1);}
+ const bq=hull.map(p=>({x:Math.min(1,Math.max(0,(p[0]+.5)/w)),y:Math.min(1,Math.max(0,(p[1]+.5)/h))}));let ba=0;for(let k=0;k<4;k++){const a1=bq[k],b1=bq[(k+1)%4];ba+=a1.x*b1.y-b1.x*a1.y;}ba=Math.abs(ba)/2;if(ba<1e-4)return null;
+ const fill=Math.min(1,(bestC/n)/ba);
  // order TL,TR,BR,BL
  const cx=bq.reduce((a,p)=>a+p.x,0)/4,cy=bq.reduce((a,p)=>a+p.y,0)/4;let q=bq.slice().sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));let s0=0;for(let i=1;i<4;i++)if(q[i].x+q[i].y<q[s0].x+q[s0].y)s0=i;q=q.slice(s0).concat(q.slice(0,s0));
  let conf=Math.max(0,Math.min(1,(fill-0.75)/0.2));if(ba>0.92)conf*=0.3;{const xs=bq.map(p=>p.x),ys=bq.map(p=>p.y),e=0.03;const L=xs.some(v=>v<e),R=xs.some(v=>v>1-e),T=ys.some(v=>v<e),B=ys.some(v=>v>1-e);if(L||R||(T&&B&&(L||R))||(L+R+T+B)>=3)conf*=0.3;}if(ba<0.12)conf*=0.3;return {quad:q,confidence:conf,area:ba};

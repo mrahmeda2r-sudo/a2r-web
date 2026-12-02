@@ -436,6 +436,7 @@
   if (pendingRestore) await pendingRestore();
   if (!await parkAll()) return;
   hideChooser();
+  releaseAcct();
   $('tagDate').value = localDate();
   await openMode(kind);
   saveDraft();
@@ -456,6 +457,11 @@
   }
   hideChooser();
   if (t.identity?.tagDate) $('tagDate').value = t.identity.tagDate;
+  if (t.identity?.tagDate && t.identity.tagDate !== localDate() && t.identity.employee && t.identity.unit) {
+   holdAcct();
+   $('employee').value = t.identity.employee;
+   $('unit').value = t.identity.unit;
+  } else releaseAcct();
   if (t.kind === 'batch') {
    batchDraft = t.batch;
    batchDraft.sid = t.sid;
@@ -654,12 +660,33 @@
   if (db) await parkSavedDraft();
   return baseInit.apply(this, a);
  };
+ /* Saved sessions: everything is deleted 48 hours after it was sent, or after it was last saved. Photos follow (gc). */
+ async function purgeOld() {
+  try {
+   const now = Date.now(), LIFE = 48 * 3600 * 1000;
+   const old = list.filter(s => {
+    const t = sentAtOf(s) || s.savedAt || 0;
+    return t > 0 && now - t > LIFE;
+   });
+   if (!old.length) return;
+   for (const s of old) {
+    list = list.filter(x => x.sid !== s.sid);
+    dirty.add(s.sid);
+    if (v1.has(s.sid)) {
+     v1.delete(s.sid);
+     gone.add(s.sid);
+    }
+   }
+   await persist();
+  } catch {}
+ }
  async function parkSavedDraft() {
   try {
    watchDb();
    list = [];
    await loadList();
    await migrate();
+   await purgeOld();
    const d = await dbOp('readonly', st => st.get('current'));
    if (d?.stageB) {
     const b = d.stageB;

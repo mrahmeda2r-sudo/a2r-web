@@ -18,7 +18,7 @@ Actual screenshots were inspected, including mobile-width batch send/crop/search
 - Chromium mobile-size testing is not iPhone/Safari or Android hardware testing.
 - One batch sample OCR success is not a broad accuracy guarantee. Receipt search is best suited to printed digits and English text; absent OCR matches do not prove absence from the image.
 - No measured phone speed, camera autofocus, battery or high-resolution memory guarantee. The first OCR setup is separate from opening the basic app.
-- Cleanup happens on opening, only for explicitly confirmed-sent files older than 12 hours. Unsent files remain. Keep sends them to the local archive. Exported files, camera gallery and other app copies are not deleted.
+- Cleanup happens on opening, only for explicitly confirmed-sent files older than 48 hours. Unsent files remain. Keep sends them to the local archive. Exported files, camera gallery and other app copies are not deleted.
 - ID-card composition was removed at the user's request. The native Google scanner/camera UI is not included.
 - This package has not been deployed. The final HTTPS origin and every hosted file still need a post-upload check.
 
